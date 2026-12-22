@@ -959,6 +959,35 @@ func (s *Server) reseedWorkerPrompt() {
 		"[prompts] worker prompt: appended a new default version (RaceHTTP / falsification-first discipline, one-time)")
 }
 
+// reseedPromptPack refreshes all eight agent prompts to the red-team prompt pack
+// defaults once per database. Old prompt versions stay in history.
+func (s *Server) reseedPromptPack() {
+	const flag = "redteam_prompt_pack_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	seeds := agent.BuiltinPromptSeeds()
+	seeds["reporter"] = agent.ReporterDefaultPrompt
+	seeds["retester"] = agent.RetesterDefaultPrompt
+	for _, key := range []string{"goals", "planner", "mainagent", "worker", "auto", "pentest", "reporter", "retester"} {
+		a, err := s.m.pg.GetAgentByKey(key)
+		if err != nil || a == nil {
+			continue
+		}
+		tmpl := seeds[key]
+		if tmpl == "" {
+			continue
+		}
+		if cur, err := s.m.pg.CurrentPrompt(a.ID); err == nil && cur == tmpl {
+			continue
+		}
+		if _, err := s.m.pg.ResetPromptToDefault(a.ID, tmpl); err != nil {
+			log.Printf("[prompts] failed to refresh %s prompt to the prompt pack default: %v", key, err)
+		}
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
+}
+
 // reporterToolCallMessage must unconditionally require reading get_finding_traffic once before writing the report.
 // That tool is read-only and "does not depend on the capture switch": manually bound evidence is readable whether auto-binding is on or off. If this said
 // "read only when auto-binding is enabled", with the default-off config the reporter would not pass evidence_version,
