@@ -110,6 +110,11 @@ func TestFindingPowerOf(t *testing.T) {
 		{"other", "Reflected header", ""},
 		{"rate_limit", "Template injection was tried too", ""},
 		{"info", "JWT seen in the response", disclosureClass},
+		{"cors", "", "cors"},
+		{"oauth", "", "oauth"},
+		{"bfla", "", "bfla"},
+		{"predictable_id", "", "predictable_id"},
+		{"forced_browsing", "Administrative function reachable as a member", "bfla"},
 	} {
 		got := ""
 		if p := findingPowerOf(tc.vc, tc.summary); p != nil {
@@ -258,6 +263,9 @@ func TestFindingPairs(t *testing.T) {
 		{"information_disclosure", "jwt", "leak_jwt_to_session_forge"},
 		{"lfi", "deserialization", "leak_deserialization_to_exec"},
 		{"open_redirect", "ssrf", "redirect_ssrf_to_internal"},
+		{"open_redirect", "oauth", "redirect_oauth_to_ato"},
+		{"xss", "cors", "xss_cors_to_token_theft"},
+		{"bola", "predictable_id", "bola_predictable_to_mass"},
 	} {
 		c := chainOf(perceiveUnlockedChains(nil, pair(tc.a, tc.b), nil, nil, chainHistory{}), tc.rule+"@"+chainHost)
 		if c == nil || !slices.Equal(c.EvidenceNodeIDs, []int64{10, 11}) || len(c.Preconditions) != 2 || c.Host != chainHost {

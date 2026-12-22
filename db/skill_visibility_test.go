@@ -3,9 +3,34 @@ package db
 import (
 	"database/sql"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
+
+// Every shipped skill with a SKILL.md must be visible to the execution agents by
+// default; otherwise the skill corpus silently disappears behind the visibility
+// toggle while its metadata still ships in the image.
+func TestEveryShippedSkillIsDefaultVisible(t *testing.T) {
+	root := filepath.Join("..", "skills")
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Skipf("no shipped skills dir: %v", err)
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, e.Name(), "SKILL.md")); err != nil {
+			continue
+		}
+		agents := builtinSkillVisibility[e.Name()]
+		if !slices.Equal(agents, []string{"pentest", "worker"}) {
+			t.Errorf("shipped skill %q default visibility = %v, want [pentest worker]; add it to builtinSkillVisibility or mark its intended default explicitly", e.Name(), agents)
+		}
+	}
+}
 
 // skillRowState reports whether an (agent, skill) row exists and whether it is
 // enabled. The distinction is the whole point of this file: seedBuiltinSkillVisibility

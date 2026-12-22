@@ -437,15 +437,33 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 // builtinSkillVisibility maps a shipped skill's directory name → the built-in
 // agent keys that should see it by default. The skill FILES themselves live on the
 // filesystem (SkillDir, loaded by norma at runtime); DB only carries this visibility
-// binding. Skills omitted here (e.g. playwright-cli, scopesentry) ship invisible by
-// default — the user turns them on per-agent when needed. scopesentry additionally
-// declares `mcps: ScopeSentry`, which only takes effect once it's made visible and
-// that MCP is enabled/configured.
+// binding. The execution agents see the full offensive methodology corpus by
+// default; skills that declare `mcps:` (rea, scopesentry) stay inert until their
+// MCP is configured and the skill is invoked.
 var builtinSkillVisibility = map[string][]string{
-	"api-recon":       {"pentest", "worker"},
-	"android-surface": {"pentest", "worker"},
-	"android-device":  {"pentest", "worker"},
-	"greybox-source":  {"pentest", "worker"},
+	"ai-app-security":              {"pentest", "worker"},
+	"android-device":               {"pentest", "worker"},
+	"android-surface":              {"pentest", "worker"},
+	"api-recon":                    {"pentest", "worker"},
+	"api-security":                 {"pentest", "worker"},
+	"bbot-recon":                   {"pentest", "worker"},
+	"blind-oob-canary":             {"pentest", "worker"},
+	"codeaudit":                    {"pentest", "worker"},
+	"counterevidence-verification": {"pentest", "worker"},
+	"edr-bypass-re":                {"pentest", "worker"},
+	"escalation-chaining":          {"pentest", "worker"},
+	"finding-evidence":             {"pentest", "worker"},
+	"ghidra":                       {"pentest", "worker"},
+	"greybox-source":               {"pentest", "worker"},
+	"gsc-sast":                     {"pentest", "worker"},
+	"nuclei-scan":                  {"pentest", "worker"},
+	"patch-diff":                   {"pentest", "worker"},
+	"playwright-cli":               {"pentest", "worker"},
+	"post-exploitation":            {"pentest", "worker"},
+	"rea":                          {"pentest", "worker"},
+	"scopesentry":                  {"pentest", "worker"},
+	"third-party-code-review":      {"pentest", "worker"},
+	"waf-evasion-probing":          {"pentest", "worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

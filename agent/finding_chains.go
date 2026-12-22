@@ -76,6 +76,12 @@ var findingPowers = []findingPower{
 
 	// Known to pairs only: a disclosure of nothing in particular.
 	{class: disclosureClass, vc: regexp.MustCompile(`\b(?:disclosure|exposures?|exposed|leak(?:age|s)?|info)\b`)},
+	// Pair primitives: valuable together with another finding, weak alone.
+	{class: "cors", vc: regexp.MustCompile(`\bcors\b|\bcross[- ]origin\b`)},
+	{class: "oauth", vc: regexp.MustCompile(`\boauth\b|\boidc\b|\bopenid\b`)},
+	{class: "predictable_id", vc: regexp.MustCompile(`\bpredictable (?:id|ids|identifier|identifiers)\b|\bsequential (?:id|ids|identifier|identifiers)\b|\benumerab(?:le|ility)\b`)},
+	{class: "bfla", vc: regexp.MustCompile(`\bbfla\b|\bfunction[- ]level\b|\bforced browsing\b`), verbs: []string{"act_as_admin"}, priority: 85,
+		action: "use the reachable higher-privileged function as this identity and show the privileged action or data it unlocks"},
 
 	// Classes with a rule of their own: here for the paths they can start.
 	{class: "rce", verbs: []string{"execute_command"}},
@@ -107,6 +113,12 @@ var findingPairs = []findingPair{
 		"have the injected script send the unprotected request from the page of the user who opens it, and show the privileged change it makes"},
 	{"redirect_ssrf_to_internal", []string{"open_redirect"}, []string{"ssrf"}, "", 91,
 		"send the server-side request through the redirect to reach the addresses it refuses directly"},
+	{"redirect_oauth_to_ato", []string{"open_redirect"}, []string{"oauth"}, "act_as_user", 92,
+		"abuse the open redirect in the OAuth/OIDC authorization-code flow to capture the code or token and take over the account"},
+	{"xss_cors_to_token_theft", []string{"xss"}, []string{"cors"}, "act_as_user", 90,
+		"use the XSS with the permissive credentialed CORS policy to read authenticated responses or tokens and act as the user"},
+	{"bola_predictable_to_mass", []string{"bola"}, []string{"predictable_id"}, "read_other_user_data", 88,
+		"enumerate the predictable identifiers against the BOLA object to read other users' records in bulk"},
 }
 
 func (p findingPower) rule() string { return p.class + "_to_" + p.verbs[0] }
