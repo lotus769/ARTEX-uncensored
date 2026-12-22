@@ -363,6 +363,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		if err := s.seedFindingRetester(); err != nil {
 			log.Printf("[retester] seed: %v", err)
 		}
+		s.seedAllSkillsToAllAgents()
 		s.reseedPromptPack()
 		go s.evidenceStore().RunGC(s.ctx)
 		go s.runTrafficRetention(s.ctx)

@@ -71,7 +71,8 @@ func toolNameSet(tools []actool.CoreTool) map[string]bool {
 }
 
 // TestOrchestratorAgentsExcludeExecutionTools pins issue #544:
-//   - auto receives only its orchestration/domain tools (no DefaultTools, no WebFetch, no Skill);
+//   - auto receives only its orchestration/domain tools (no DefaultTools, no WebFetch);
+//     the Skill meta-tool may be added by ToolAugment so every agent can load skills;
 //   - mainagent receives MainAgentTools only (no DefaultTools, no WebFetch);
 //   - solo pentest, custom chat assistants, and workers keep Bash and WebFetch.
 func TestOrchestratorAgentsExcludeExecutionTools(t *testing.T) {
@@ -95,7 +96,7 @@ func TestOrchestratorAgentsExcludeExecutionTools(t *testing.T) {
 	})
 
 	workDir := t.TempDir()
-	forbiddenForOrchestrators := []string{"Bash", "Read", "Write", "Edit", "MultiEdit", "LS", "Glob", "Grep", "WebFetch", "Skill"}
+	forbiddenForOrchestrators := []string{"Bash", "Read", "Write", "Edit", "MultiEdit", "LS", "Glob", "Grep", "WebFetch"}
 
 	t.Run("auto chat gets orchestration tools only", func(t *testing.T) {
 		prov := &captureToolNamesProvider{}

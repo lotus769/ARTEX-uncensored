@@ -380,6 +380,7 @@ func (s *Server) pgCreateAgent(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	s.seedAllSkillsToAgent(a.ID)
 	// starter prompt so the editor shows something editable from the start.
 	if err := pg.SeedPromptIfEmpty(a.ID, agent.DefaultAssistantPrompt); err != nil {
 		slog.Error("[agents] failed to seed starter prompt", "agent", a.Key, "err", err)
@@ -1435,6 +1436,7 @@ func (s *Server) fsCreateSkill(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "generated SKILL.md does not round-trip through the skill parser: "+err.Error())
 		return
 	}
+	s.seedSkillToAllAgents(body.Name)
 	writeJSON(w, 201, map[string]any{"name": body.Name})
 }
 
@@ -1823,6 +1825,7 @@ func (s *Server) fsUploadSkill(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "installation failed: "+err.Error())
 		return
 	}
+	s.seedSkillToAllAgents(name)
 	writeJSON(w, 201, map[string]any{"name": name, "files": entries})
 }
 

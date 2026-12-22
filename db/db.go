@@ -434,36 +434,43 @@ ON CONFLICT DO NOTHING`, r.kind, r.pattern, r.note); err != nil {
 	return d.SetSetting("asset_intercept_default_rules_v1", "done")
 }
 
-// builtinSkillVisibility maps a shipped skill's directory name → the built-in
-// agent keys that should see it by default. The skill FILES themselves live on the
-// filesystem (SkillDir, loaded by norma at runtime); DB only carries this visibility
-// binding. The execution agents see the full offensive methodology corpus by
-// default; skills that declare `mcps:` (rea, scopesentry) stay inert until their
-// MCP is configured and the skill is invoked.
+// allSkillAgents is the default audience of every shipped skill. Every built-in
+// agent (including the orchestrators and the specialist reporter/retester) can
+// invoke any skill; visibility remains a per-agent toggle in the UI. reporter and
+// retester are created after db.Open, so the server also seeds rows for every
+// agent present on disk at startup and for newly created custom agents.
+var allSkillAgents = []string{"auto", "goals", "mainagent", "pentest", "planner", "reporter", "retester", "worker"}
+
+// builtinSkillVisibility maps a shipped skill's directory name → the agent keys
+// that see it by default. The skill FILES themselves live on the filesystem
+// (SkillDir, loaded by norma at runtime); DB only carries this visibility binding.
+// Every shipped skill is visible to every agent by default; skills that declare
+// `mcps:` (rea, scopesentry) stay inert until their MCP is configured and the
+// skill is invoked.
 var builtinSkillVisibility = map[string][]string{
-	"ai-app-security":              {"pentest", "worker"},
-	"android-device":               {"pentest", "worker"},
-	"android-surface":              {"pentest", "worker"},
-	"api-recon":                    {"pentest", "worker"},
-	"api-security":                 {"pentest", "worker"},
-	"bbot-recon":                   {"pentest", "worker"},
-	"blind-oob-canary":             {"pentest", "worker"},
-	"codeaudit":                    {"pentest", "worker"},
-	"counterevidence-verification": {"pentest", "worker"},
-	"edr-bypass-re":                {"pentest", "worker"},
-	"escalation-chaining":          {"pentest", "worker"},
-	"finding-evidence":             {"pentest", "worker"},
-	"ghidra":                       {"pentest", "worker"},
-	"greybox-source":               {"pentest", "worker"},
-	"gsc-sast":                     {"pentest", "worker"},
-	"nuclei-scan":                  {"pentest", "worker"},
-	"patch-diff":                   {"pentest", "worker"},
-	"playwright-cli":               {"pentest", "worker"},
-	"post-exploitation":            {"pentest", "worker"},
-	"rea":                          {"pentest", "worker"},
-	"scopesentry":                  {"pentest", "worker"},
-	"third-party-code-review":      {"pentest", "worker"},
-	"waf-evasion-probing":          {"pentest", "worker"},
+	"ai-app-security":              allSkillAgents,
+	"android-device":               allSkillAgents,
+	"android-surface":              allSkillAgents,
+	"api-recon":                    allSkillAgents,
+	"api-security":                 allSkillAgents,
+	"bbot-recon":                   allSkillAgents,
+	"blind-oob-canary":             allSkillAgents,
+	"codeaudit":                    allSkillAgents,
+	"counterevidence-verification": allSkillAgents,
+	"edr-bypass-re":                allSkillAgents,
+	"escalation-chaining":          allSkillAgents,
+	"finding-evidence":             allSkillAgents,
+	"ghidra":                       allSkillAgents,
+	"greybox-source":               allSkillAgents,
+	"gsc-sast":                     allSkillAgents,
+	"nuclei-scan":                  allSkillAgents,
+	"patch-diff":                   allSkillAgents,
+	"playwright-cli":               allSkillAgents,
+	"post-exploitation":            allSkillAgents,
+	"rea":                          allSkillAgents,
+	"scopesentry":                  allSkillAgents,
+	"third-party-code-review":      allSkillAgents,
+	"waf-evasion-probing":          allSkillAgents,
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
@@ -484,6 +491,36 @@ SELECT id, $2, true FROM agents WHERE key=$1
 ON CONFLICT (agent_id, skill_name) DO NOTHING`, key, skillName); err != nil {
 				return fmt.Errorf("skill %s → agent %s: %w", skillName, key, err)
 			}
+		}
+	}
+	return nil
+}
+
+// SeedSkillVisibilityForAllAgents grants every named skill to every existing
+// agent, without overriding an explicit visibility toggle already in the table.
+// Used at startup (to cover agents/skills created after db.Open) and when a skill
+// is created or uploaded.
+func (d *DB) SeedSkillVisibilityForAllAgents(skillNames []string) error {
+	for _, name := range skillNames {
+		if _, err := d.Exec(`
+INSERT INTO agent_skill_visibility(agent_id, skill_name, enabled)
+SELECT id, $1, true FROM agents
+ON CONFLICT (agent_id, skill_name) DO NOTHING`, name); err != nil {
+			return fmt.Errorf("skill %s → all agents: %w", name, err)
+		}
+	}
+	return nil
+}
+
+// SeedSkillVisibilityForAgent grants the named skills to one agent. New custom
+// agents call this so they start with the full skill corpus visible.
+func (d *DB) SeedSkillVisibilityForAgent(agentID int64, skillNames []string) error {
+	for _, name := range skillNames {
+		if _, err := d.Exec(`
+INSERT INTO agent_skill_visibility(agent_id, skill_name, enabled)
+VALUES ($1, $2, true)
+ON CONFLICT (agent_id, skill_name) DO NOTHING`, agentID, name); err != nil {
+			return fmt.Errorf("skill %s → agent %d: %w", name, agentID, err)
 		}
 	}
 	return nil

@@ -143,6 +143,18 @@ func DecomposeGoalsWithProvider(ctx context.Context, prov llm.Provider, dataDir,
 		tools = append(tools, tsx.addTaskScope())
 		sys += goalsScopeTail
 	}
+	ctx = WithRunInfo(ctx, RunInfo{TaskID: taskID, ExplorationID: explorationID(ts)})
+	if augment := ToolAugment(); augment != nil {
+		extra, def, cleanup := augment(ctx, "goals")
+		defer cleanup()
+		for _, t := range extra {
+			if t.Name() == "Skill" {
+				tools = append(tools, t)
+				break
+			}
+		}
+		sys += def.SkillIndex
+	}
 	sys += verificationGuidance
 	userMsg := "Task goal:\n" + trimmedGoal
 	if d := strings.TrimSpace(desc); d != "" {

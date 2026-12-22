@@ -9,9 +9,8 @@ import (
 	"testing"
 )
 
-// Every shipped skill with a SKILL.md must be visible to the execution agents by
-// default; otherwise the skill corpus silently disappears behind the visibility
-// toggle while its metadata still ships in the image.
+// Every shipped skill with a SKILL.md must be visible to all agents by default;
+// otherwise the skill corpus silently disappears behind the visibility toggle.
 func TestEveryShippedSkillIsDefaultVisible(t *testing.T) {
 	root := filepath.Join("..", "skills")
 	entries, err := os.ReadDir(root)
@@ -26,8 +25,8 @@ func TestEveryShippedSkillIsDefaultVisible(t *testing.T) {
 			continue
 		}
 		agents := builtinSkillVisibility[e.Name()]
-		if !slices.Equal(agents, []string{"pentest", "worker"}) {
-			t.Errorf("shipped skill %q default visibility = %v, want [pentest worker]; add it to builtinSkillVisibility or mark its intended default explicitly", e.Name(), agents)
+		if !slices.Equal(agents, allSkillAgents) {
+			t.Errorf("shipped skill %q default visibility = %v, want %v; add it to builtinSkillVisibility or mark its intended default explicitly", e.Name(), agents, allSkillAgents)
 		}
 	}
 }
@@ -52,7 +51,7 @@ func skillRowState(t *testing.T, d *DB, agentID int64, skill string) (exists, en
 // TestSkillVisibilityOffIsNotResurrectedBySeed pins the behaviour the seed policy
 // comment already claims: a toggle-off survives the next startup.
 //
-// The seeded map is api-recon -> {pentest, worker}; the agents it names are
+// The seeded map exposes api-recon to every agent; the agents used here are
 // restored in cleanup so running this suite against a live dev database leaves no
 // changed tool surface behind.
 func TestSkillVisibilityOffIsNotResurrectedBySeed(t *testing.T) {
@@ -223,7 +222,7 @@ func TestGreyboxSourceSkillVisibilitySeedAndToggleOff(t *testing.T) {
 }
 
 // testSkillVisibilitySeedAndToggleOff checks, for one built-in skill, that
-// startup seeding binds it to pentest and worker and that an explicit
+// startup seeding binds it to every built-in agent and that an explicit
 // toggle-off survives the next seed.
 func testSkillVisibilitySeedAndToggleOff(t *testing.T, skill string) {
 	d, err := Open(testDSN(t))
@@ -278,17 +277,17 @@ func testSkillVisibilitySeedAndToggleOff(t *testing.T, skill string) {
 	if err := d.seedBuiltinSkillVisibility(); err != nil {
 		t.Fatalf("seedBuiltinSkillVisibility: %v", err)
 	}
-	for _, key := range []string{"pentest", "worker"} {
-		ag, err := d.GetAgentByKey(key)
+	for _, a := range builtinAgents {
+		ag, err := d.GetAgentByKey(a.key)
 		if err != nil || ag == nil {
-			t.Fatalf("agent %q missing: %v", key, err)
+			t.Fatalf("agent %q missing: %v", a.key, err)
 		}
 		names, err := d.AgentSkillNames(ag.ID)
 		if err != nil {
-			t.Fatalf("AgentSkillNames(%q): %v", key, err)
+			t.Fatalf("AgentSkillNames(%q): %v", a.key, err)
 		}
 		if !slices.Contains(names, skill) {
-			t.Fatalf("agent %q missing %s after seed: %v", key, skill, names)
+			t.Fatalf("agent %q missing %s after seed: %v", a.key, skill, names)
 		}
 	}
 

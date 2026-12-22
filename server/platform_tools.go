@@ -240,6 +240,7 @@ func (s *Server) toolCreateSkill() actool.CoreTool {
 				_ = os.RemoveAll(path)
 				return actool.Errorf(safeFSErr(err)), nil
 			}
+			s.seedSkillToAllAgents(a.Name)
 			return actool.Text("skill created: " + a.Name), nil
 		})
 }

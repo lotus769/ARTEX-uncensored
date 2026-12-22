@@ -91,3 +91,42 @@ func TestAssembleVisibleSkill(t *testing.T) {
 		t.Fatalf("AugmentTools should surface the Skill meta-tool")
 	}
 }
+
+// TestEveryAgentReceivesSkillTool verifies the Skill meta-tool is not filtered
+// out for orchestrator or specialist agents, and that the all-agents seed helper
+// grants a skill to every built-in agent.
+func TestEveryAgentReceivesSkillTool(t *testing.T) {
+	dsn, _, err := db.DSN()
+	if err != nil {
+		db.SkipPGUnavailable(t, err)
+	}
+	pg, err := db.Open(dsn)
+	if err != nil {
+		db.SkipPGUnavailable(t, err)
+	}
+	defer pg.Close()
+
+	skillDir := t.TempDir()
+	const skillName = "t-all-agents"
+	if err := os.MkdirAll(filepath.Join(skillDir, skillName), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	md := "---\nname: t-all-agents\ndescription: test skill\n---\nbody"
+	if err := os.WriteFile(filepath.Join(skillDir, skillName, "SKILL.md"), []byte(md), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := pg.SeedSkillVisibilityForAllAgents([]string{skillName}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = pg.DeleteSkillVisibility(skillName) })
+	wireAgentAugment(pg, skillDir, nil, ExecPrivilege{}, nil)
+	t.Cleanup(func() { agent.SetToolAugment(nil) })
+
+	for _, key := range []string{"auto", "goals", "mainagent", "planner", "worker", "pentest"} {
+		extra, _, cleanup := agent.ToolAugment()(context.Background(), key)
+		cleanup()
+		if !hasSkillTool(extra) {
+			t.Errorf("agent %q did not receive the Skill meta-tool", key)
+		}
+	}
+}
