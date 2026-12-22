@@ -962,7 +962,7 @@ func (s *Server) reseedWorkerPrompt() {
 // reseedPromptPack refreshes all eight agent prompts to the red-team prompt pack
 // defaults once per database. Old prompt versions stay in history.
 func (s *Server) reseedPromptPack() {
-	const flag = "redteam_prompt_pack_v1"
+	const flag = "redteam_prompt_pack_v2"
 	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
 		return
 	}
