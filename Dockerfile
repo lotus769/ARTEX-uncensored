@@ -1,8 +1,10 @@
 # syntax=docker/dockerfile:1
 #
-# Multi-stage build: `docker compose up -d --build` (or `docker build .`) produces
-# the complete image from source. No prebuilt binary in the build context is needed,
-# so a fresh `git clone` builds — dist/ is git-ignored and is no longer required.
+# Multi-stage build for local production: `docker compose build artex` (or
+# `docker build --target production -t lotus769/artex-uncensored:latest .`)
+# produces the complete image from source. No prebuilt binary in the build
+# context is needed, so a fresh `git clone` builds — dist/ is git-ignored and is
+# no longer required.
 #
 #   frontend (web) -> Go binary with embedded UI (build) -> runtime image
 #
@@ -163,7 +165,7 @@ RUN set -eux; \
     test "$count" -gt 10000
 
 # ---------------------------------------------------------------- runtime ---
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS production
 ARG TARGETARCH
 # Common tools: ripgrep / curl / vim, plus a set of recon staples (add/remove as needed).
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -342,6 +344,7 @@ COPY skills/ /app/skills/
 ARG ARTEX_VERSION=dev
 ARG ARTEX_REVISION=
 LABEL org.opencontainers.image.title="ARTEX" \
+      org.opencontainers.image.source="https://github.com/lotus769/ARTEX-uncensored" \
       org.opencontainers.image.version="${ARTEX_VERSION}" \
       org.opencontainers.image.revision="${ARTEX_REVISION}"
 # persistence points: data/ (traffic index, task files, transcripts) and keys/ (jwt.key, secret.key, via ARTEX_JWT_KEY_DIR)

@@ -54,7 +54,7 @@ services:
         ARTEX_REVISION: ${ARTEX_REVISION:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    image: artex:local
+    image: ${ARTEX_IMAGE:-lotus769/artex-uncensored:latest}
     # Agent processes run as an unprivileged executor (-exec-uid): no setuid program
     # or file capability may raise them back to root.
     security_opt:
@@ -143,8 +143,8 @@ services:
       ARTEX_RUNNER_URL: ${ARTEX_RUNNER_URL:-http://artex-runner:8789}
       ARTEX_RUNNER_TOKEN: ${ARTEX_RUNNER_TOKEN:?Please set ARTEX_RUNNER_TOKEN in .env}
     ports:
-      - "${ARTEX_BIND_ADDR:-127.0.0.1}:8787:8787"
-      - "127.0.0.1:8788:8788"
+      - "${ARTEX_BIND_ADDR:-127.0.0.1}:${ARTEX_HTTP_PORT:-8787}:8787"
+      - "${ARTEX_PROXY_BIND:-127.0.0.1}:${ARTEX_PROXY_PORT:-8788}:8788"
     volumes:
       # Bind the runtime data directory (traffic index, task files, transcripts, etc.) to data/ in the project root,
       # so it is easy to inspect/back up on the host and survives container rebuilds.
